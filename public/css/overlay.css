@@ -1,0 +1,840 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --twitch-color: #a970ff;
+  --twitch-bg: rgba(145, 70, 255, 0.15);
+  --twitch-border: rgba(169, 112, 255, 0.4);
+  --kick-color: #53fc18;
+  --kick-bg: rgba(83, 252, 24, 0.12);
+  --kick-border: rgba(83, 252, 24, 0.4);
+  --tiktok-color: #25f4ee;
+  --tiktok-pink: #fe2c55;
+  --tiktok-bg: rgba(37, 244, 238, 0.12);
+  --tiktok-border: rgba(37, 244, 238, 0.4);
+  --youtube-color: #ff3333;
+  --youtube-bg: rgba(255, 51, 51, 0.12);
+  --youtube-border: rgba(255, 51, 51, 0.4);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: transparent !important;
+  color: #ffffff;
+  font-family: var(--font-family);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  -webkit-font-smoothing: antialiased;
+}
+
+#chat-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  padding: 12px 16px 16px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Stats Header (Viewer count on top of chat overlay) */
+.stats-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: auto;
+  padding-bottom: 8px;
+  z-index: 10;
+  pointer-events: auto;
+  user-select: none;
+  animation: statsFadeIn 0.35s ease forwards;
+}
+
+@keyframes statsFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stats-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  background: rgba(12, 14, 22, 0.88);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  opacity: 0.9;
+  transition: all 0.2s ease;
+}
+
+.stats-pill:hover {
+  transform: translateY(-1px);
+  opacity: 1;
+  background: rgba(12, 14, 22, 0.95);
+}
+
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+}
+
+.stat-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.stat-name {
+  text-transform: uppercase;
+  font-size: 9.5px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+.stat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.2s ease;
+}
+
+.stats-pill.is-live .stat-dot {
+  box-shadow: 0 0 6px currentColor;
+  opacity: 1;
+}
+
+
+.stat-count {
+  font-size: 11.5px;
+  font-weight: 800;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Twitch Pill */
+.stats-pill.twitch {
+  color: var(--twitch-color);
+  background: rgba(25, 12, 45, 0.45);
+  border-color: rgba(169, 112, 255, 0.25);
+}
+.stats-pill.twitch.is-live .stat-dot {
+  background: #a970ff;
+  color: #a970ff;
+}
+
+/* Kick Pill */
+.stats-pill.kick {
+  color: var(--kick-color);
+  background: rgba(8, 28, 12, 0.45);
+  border-color: rgba(83, 252, 24, 0.25);
+}
+.stats-pill.kick.is-live .stat-dot {
+  background: #53fc18;
+  color: #53fc18;
+}
+
+/* TikTok Pill */
+.stats-pill.tiktok {
+  color: var(--tiktok-color);
+  background: rgba(10, 26, 32, 0.45);
+  border-color: rgba(37, 244, 238, 0.25);
+}
+.stats-pill.tiktok.is-live .stat-dot {
+  background: #25f4ee;
+  color: #25f4ee;
+}
+
+/* YouTube Pill */
+.stats-pill.youtube {
+  color: var(--youtube-color);
+  background: rgba(32, 10, 10, 0.45);
+  border-color: rgba(255, 51, 51, 0.25);
+}
+.stats-pill.youtube.is-live .stat-dot {
+  background: #ff3333;
+  color: #ff3333;
+}
+
+#chat-messages {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  max-height: calc(100% - 46px);
+  overflow: hidden;
+  scroll-behavior: smooth;
+}
+
+/* Base Message Card */
+.chat-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: all 0.4s ease;
+  will-change: transform, opacity;
+  transform: translateZ(0);
+  contain: layout style paint;
+  word-break: break-word;
+}
+
+.chat-msg.fading-out {
+  animation: fadeOut 0.5s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes slideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fadeOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.94);
+  }
+}
+
+/* Avatar */
+.msg-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.msg-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Header: Platform Badge, Username, Badges */
+.msg-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.platform-badge svg {
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  fill: currentColor;
+}
+
+.platform-badge.twitch {
+  background: var(--twitch-bg);
+  color: var(--twitch-color);
+  border: 1px solid var(--twitch-border);
+}
+
+.platform-badge.kick {
+  background: var(--kick-bg);
+  color: var(--kick-color);
+  border: 1px solid var(--kick-border);
+}
+
+.platform-badge.tiktok {
+  background: var(--tiktok-bg);
+  color: var(--tiktok-color);
+  border: 1px solid var(--tiktok-border);
+}
+
+.platform-badge.youtube {
+  background: var(--youtube-bg);
+  color: var(--youtube-color);
+  border: 1px solid var(--youtube-border);
+}
+
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #f1f1f1;
+  text-transform: uppercase;
+}
+
+.user-badge.mod {
+  background: rgba(0, 230, 118, 0.2);
+  color: #00e676;
+  border: 1px solid rgba(0, 230, 118, 0.4);
+}
+
+.user-badge.sub {
+  background: rgba(255, 171, 0, 0.2);
+  color: #ffab00;
+  border: 1px solid rgba(255, 171, 0, 0.4);
+}
+
+.user-badge.gift {
+  background: rgba(254, 44, 85, 0.25);
+  color: #fe2c55;
+  border: 1px solid rgba(254, 44, 85, 0.5);
+}
+
+.user-badge.join {
+  background: rgba(37, 244, 238, 0.2);
+  color: #25f4ee;
+  border: 1px solid rgba(37, 244, 238, 0.45);
+}
+
+.user-badge.like {
+  background: rgba(254, 44, 85, 0.22);
+  color: #ff4d73;
+  border: 1px solid rgba(254, 44, 85, 0.48);
+}
+
+.user-badge.follow {
+  background: rgba(0, 255, 136, 0.22);
+  color: #00ff88;
+  border: 1px solid rgba(0, 255, 136, 0.5);
+}
+
+.msg-username {
+  font-weight: 700;
+  font-size: 14px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Content */
+.msg-content {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #ffffff;
+  font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  word-break: break-word;
+}
+
+/* Emotes & GIFs (Twitch, Kick, BTTV, 7TV) */
+.chat-emote {
+  display: inline-block;
+  vertical-align: middle;
+  height: 28px;
+  width: auto;
+  max-width: 80px;
+  margin: -3px 3px 0 3px;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.chat-msg.only-emotes .chat-emote {
+  height: 38px;
+  max-width: 90px;
+}
+
+.chat-msg.gift-alert {
+  border-left: 4px solid var(--tiktok-pink) !important;
+  background: linear-gradient(90deg, rgba(254, 44, 85, 0.25) 0%, rgba(20, 20, 25, 0.85) 100%) !important;
+}
+
+.chat-msg.join-alert {
+  border-left: 4px solid var(--tiktok-color) !important;
+  background: linear-gradient(90deg, rgba(37, 244, 238, 0.18) 0%, rgba(14, 20, 28, 0.88) 100%) !important;
+}
+
+.chat-msg.like-alert {
+  border-left: 4px solid #fe2c55 !important;
+  background: linear-gradient(90deg, rgba(254, 44, 85, 0.18) 0%, rgba(22, 12, 18, 0.88) 100%) !important;
+}
+
+.chat-msg.like-alert .msg-content {
+  color: #ffb3c6;
+  font-weight: 600;
+}
+
+.chat-msg.follow-alert {
+  border-left: 4px solid #00ff88 !important;
+  background: linear-gradient(90deg, rgba(0, 255, 136, 0.2) 0%, rgba(12, 22, 18, 0.88) 100%) !important;
+}
+
+.chat-msg.follow-alert .msg-content {
+  color: #a7f3d0;
+  font-weight: 600;
+}
+
+.chat-msg.join-alert .msg-content {
+  color: #a7f3d0;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+/* ------------------- THEMES ------------------- */
+
+/* 1. Glass Dark (Default Premium) */
+/* ========================================================
+   👑 TEMA OFICIAL: TROPA REIABRAAOZINHO (Inspirado na Arte Oficial)
+   Cores: Vermelho Sangue Profundo + Verde Neon Tóxico + Carbono Dark
+   Estilo: Streetwear, Graffiti e Overlay Gamer de Alta Performance
+   ======================================================== */
+.theme-tropa-rei .chat-msg,
+.theme-reiabraaozinho .chat-msg {
+  background: linear-gradient(135deg, rgba(32, 6, 12, 0.94) 0%, rgba(14, 16, 22, 0.96) 100%);
+  border: 1px solid rgba(0, 255, 102, 0.35);
+  border-left: 4px solid #00ff66;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), 0 0 12px rgba(0, 255, 102, 0.15);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.theme-tropa-rei .chat-msg.platform-twitch,
+.theme-reiabraaozinho .chat-msg.platform-twitch {
+  border-left-color: #a970ff;
+  border-top-color: rgba(169, 112, 255, 0.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), 0 0 14px rgba(169, 112, 255, 0.2);
+}
+
+.theme-tropa-rei .chat-msg.platform-kick,
+.theme-reiabraaozinho .chat-msg.platform-kick {
+  border-left-color: #00ff66;
+  border-top-color: rgba(0, 255, 102, 0.4);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), 0 0 14px rgba(0, 255, 102, 0.25);
+}
+
+.theme-tropa-rei .chat-msg.platform-tiktok,
+.theme-reiabraaozinho .chat-msg.platform-tiktok {
+  border-left-color: #25f4ee;
+  border-top-color: rgba(37, 244, 238, 0.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), 0 0 14px rgba(37, 244, 238, 0.2);
+}
+
+.theme-tropa-rei .chat-msg.platform-youtube,
+.theme-reiabraaozinho .chat-msg.platform-youtube {
+  border-left-color: #ff3333;
+  border-top-color: rgba(255, 51, 51, 0.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), 0 0 14px rgba(255, 51, 51, 0.2);
+}
+
+.theme-tropa-rei .msg-username,
+.theme-reiabraaozinho .msg-username {
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.theme-tropa-rei .msg-content,
+.theme-reiabraaozinho .msg-content {
+  color: #f8fafc;
+  font-weight: 500;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.theme-tropa-rei .platform-badge,
+.theme-reiabraaozinho .platform-badge {
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  border-radius: 4px;
+}
+
+/* 1. Glassmorphism Dark */
+.theme-glass-dark .chat-msg {
+  background: rgba(14, 16, 22, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+}
+
+.theme-glass-dark .chat-msg.platform-twitch {
+  border-left: 3.5px solid var(--twitch-color);
+}
+.theme-glass-dark .chat-msg.platform-kick {
+  border-left: 3.5px solid var(--kick-color);
+}
+.theme-glass-dark .chat-msg.platform-tiktok {
+  border-left: 3.5px solid var(--tiktok-color);
+}
+.theme-glass-dark .chat-msg.platform-youtube {
+  border-left: 3.5px solid var(--youtube-color);
+}
+
+/* 2. Cyberpunk Neon */
+.theme-cyberpunk .chat-msg {
+  background: rgba(8, 6, 18, 0.9);
+  border-radius: 6px;
+  border: 1px solid rgba(0, 242, 254, 0.3);
+  box-shadow: 0 0 14px rgba(0, 242, 254, 0.15);
+}
+.theme-cyberpunk .chat-msg.platform-twitch {
+  border-color: var(--twitch-color);
+  box-shadow: 0 0 12px rgba(169, 112, 255, 0.35);
+}
+.theme-cyberpunk .chat-msg.platform-kick {
+  border-color: var(--kick-color);
+  box-shadow: 0 0 12px rgba(83, 252, 24, 0.35);
+}
+.theme-cyberpunk .chat-msg.platform-tiktok {
+  border-color: var(--tiktok-color);
+  box-shadow: 0 0 12px rgba(37, 244, 238, 0.35);
+}
+.theme-cyberpunk .chat-msg.platform-youtube {
+  border-color: var(--youtube-color);
+  box-shadow: 0 0 12px rgba(255, 51, 51, 0.35);
+}
+
+/* 3. Streamer Glow */
+.theme-streamer-glow .chat-msg {
+  background: rgba(18, 20, 28, 0.85);
+  backdrop-filter: blur(8px);
+  border-radius: 16px;
+}
+.theme-streamer-glow .chat-msg.platform-twitch {
+  box-shadow: inset 0 0 0 1.5px rgba(169, 112, 255, 0.5), 0 4px 20px rgba(169, 112, 255, 0.25);
+}
+.theme-streamer-glow .chat-msg.platform-kick {
+  box-shadow: inset 0 0 0 1.5px rgba(83, 252, 24, 0.5), 0 4px 20px rgba(83, 252, 24, 0.25);
+}
+.theme-streamer-glow .chat-msg.platform-tiktok {
+  box-shadow: inset 0 0 0 1.5px rgba(37, 244, 238, 0.5), 0 4px 20px rgba(37, 244, 238, 0.25);
+}
+.theme-streamer-glow .chat-msg.platform-youtube {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 51, 51, 0.5), 0 4px 20px rgba(255, 51, 51, 0.25);
+}
+
+/* 4. Minimalist Clean (Drop-shadow over game) */
+.theme-minimalist .chat-msg {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  border-radius: 10px;
+  padding: 6px 12px;
+  border: none;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+/* 5. Midnight OLED */
+.theme-midnight .chat-msg {
+  background: #000000;
+  border: 1px solid #222222;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.9);
+}
+
+/* ------------------- FONT SIZES ------------------- */
+.size-small .msg-username { font-size: 12px; }
+.size-small .msg-content { font-size: 12px; }
+.size-small .msg-avatar { width: 30px; height: 30px; }
+.size-small .platform-badge { font-size: 9px; padding: 1px 5px; }
+
+.size-medium .msg-username { font-size: 14px; }
+.size-medium .msg-content { font-size: 14px; }
+.size-medium .msg-avatar { width: 36px; height: 36px; }
+
+.size-large .msg-username { font-size: 17px; }
+.size-large .msg-content { font-size: 17px; }
+.size-large .msg-avatar { width: 44px; height: 44px; }
+.size-large .platform-badge { font-size: 11px; padding: 3px 8px; }
+
+.size-xlarge .msg-username { font-size: 21px; }
+.size-xlarge .msg-content { font-size: 21px; }
+.size-xlarge .msg-avatar { width: 52px; height: 52px; }
+.size-xlarge .platform-badge { font-size: 13px; padding: 4px 10px; }
+
+/* ------------------- ANIMATIONS ------------------- */
+@keyframes slideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fadeOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 120px;
+    margin-bottom: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-bottom: -10px;
+  }
+}
+
+/* ------------------- DESKTOP PORTABLE TOOLBAR ------------------- */
+.desktop-toolbar {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  height: 38px;
+  background: rgba(18, 22, 32, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  z-index: 99999;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  user-select: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.desktop-toolbar.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-10px);
+}
+
+.drag-handle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a0aec0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: grab;
+  -webkit-app-region: drag;
+  flex: 1;
+  height: 100%;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.drag-handle svg {
+  color: #00f2fe;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  -webkit-app-region: no-drag;
+}
+
+.tb-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tb-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.tb-btn.lock-btn {
+  background: rgba(0, 230, 118, 0.18);
+  border-color: rgba(0, 230, 118, 0.5);
+  color: #00e676;
+}
+
+.tb-btn.lock-btn:hover {
+  background: rgba(0, 230, 118, 0.3);
+  box-shadow: 0 0 10px rgba(0, 230, 118, 0.4);
+}
+
+.tb-btn.close-btn:hover {
+  background: rgba(255, 59, 48, 0.3);
+  border-color: rgba(255, 59, 48, 0.6);
+  color: #ff453a;
+}
+
+.unlock-hint {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 14, 22, 0.95);
+  color: #00e676;
+  border: 1px solid rgba(0, 230, 118, 0.5);
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+  z-index: 99998;
+  pointer-events: none;
+  animation: hintPulse 2.5s infinite;
+}
+
+@keyframes hintPulse {
+  0%, 100% { opacity: 0.95; transform: translateX(-50%) scale(1); }
+  50% { opacity: 0.65; transform: translateX(-50%) scale(0.98); }
+}
+
+/* Desktop Unlocked Bounding Frame */
+body.desktop-mode:not(.is-locked) #chat-container {
+  border: 1.5px dashed rgba(0, 242, 254, 0.35);
+  border-radius: 14px;
+  background: rgba(15, 20, 30, 0.15);
+  transition: all 0.25s ease;
+}
+
+body.is-locked #chat-container {
+  border: none !important;
+  background: transparent !important;
+}
+
+/* Welcome Card */
+.welcome-card {
+  background: linear-gradient(135deg, rgba(32, 6, 12, 0.96) 0%, rgba(14, 16, 22, 0.98) 100%);
+  border: 1.5px solid rgba(0, 255, 102, 0.45);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 16px rgba(0, 255, 102, 0.2);
+  color: #e2e8f0;
+  animation: slideIn 0.35s ease forwards;
+  margin-bottom: 8px;
+}
+
+.welcome-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #00e676;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00e676;
+  box-shadow: 0 0 8px #00e676;
+  opacity: 1;
+}
+
+
+.welcome-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.ch-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ch-badge.twitch {
+  color: #c19bf5;
+  border-color: rgba(169, 112, 255, 0.35);
+  background: rgba(145, 70, 255, 0.15);
+}
+
+.ch-badge.kick {
+  color: #53fc18;
+  border-color: rgba(83, 252, 24, 0.35);
+  background: rgba(83, 252, 24, 0.15);
+}
+
+.ch-badge.tiktok {
+  color: #25f4ee;
+  border-color: rgba(37, 244, 238, 0.35);
+  background: rgba(37, 244, 238, 0.15);
+}
+
+.ch-badge.youtube {
+  color: #ff4d4d;
+  border-color: rgba(255, 51, 51, 0.35);
+  background: rgba(255, 51, 51, 0.15);
+}
+
+.welcome-text {
+  font-size: 12.5px;
+  color: #cbd5e1;
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+
+.welcome-footer {
+  font-size: 11px;
+  color: #94a3b8;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 8px;
+}
+
+.welcome-footer strong {
+  color: #00f2fe;
+}
+
+

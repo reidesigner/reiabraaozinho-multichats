@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReiAbraaozinho MultiChats - Painel de Controle</title>
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+  <!-- Animated StreamElements Live Video Background -->
+  <div id="live-bg-container" class="live-bg-container">
+    <iframe
+      id="live-bg-frame"
+      class="live-bg-frame"
+      src="about:blank"
+      allow="autoplay"
+    ></iframe>
+    <div class="live-bg-overlay"></div>
+  </div>
+
+  <div class="container">
+    <div id="automatic-update-banner" role="status" hidden style="position:sticky;top:8px;z-index:1000;padding:14px 18px;margin-bottom:16px;background:#14251d;border:1px solid #00cc77;border-radius:10px;color:#fff;">
+      <span id="automatic-update-message"></span>
+      <button id="automatic-update-install" type="button" class="btn-secondary" hidden onclick="applyUpdateNow()" style="margin-left:12px;">Reiniciar e atualizar</button>
+    </div>
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <img src="assets/icon.png" alt="ReiAbraaozinho MultiChats">
+        </div>
+        <div class="brand-text">
+          <h1>ReiAbraaozinho MultiChats</h1>
+          <p>Twitch &bull; Kick &bull; TikTok &bull; YouTube &mdash; ⚡ Ultra-Leve &bull; 100% Automático &bull; Sem Login</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- ART HERO BANNER - Inspired by ReiAbraaozinho Artwork -->
+    <div class="art-hero-banner">
+      <div class="art-hero-bg"></div>
+      <div class="art-hero-overlay"></div>
+      <div class="art-hero-content">
+        <div class="art-hero-tags">
+          <span class="tag-tropa">👑 EDIÇÃO OFICIAL</span>
+          <span class="tag-badge">💣 SEGUE A TROPA &bull; TROPA REIABRAAOZINHO</span>
+          <span class="tag-badge" style="border-color: rgba(0, 255, 102, 0.4); color: #00ff88;">⚡ MÁXIMA LEVEZA (ZERO LAG)</span>
+        </div>
+        <h2 class="art-hero-title">ReiAbraaozinho MultiChats</h2>
+        <p class="art-hero-desc">
+          Chat multistream leve e de alta performance. Conecte sua <strong>Twitch, Kick, TikTok e YouTube</strong> em tempo real sem precisar de senhas ou chaves de API.
+        </p>
+        <div class="art-hero-features">
+          <span>⚡ <strong>Ultra-Leve:</strong> &lt; 0.5% CPU nos jogos</span>
+          <span>🎮 <strong>Atalho F9:</strong> Trava e destrava direto no jogo</span>
+          <span>🌐 <strong>Portátil:</strong> Qualquer streamer pode baixar e usar</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Platform Status Grid -->
+    <div class="status-grid">
+      <!-- Twitch Card -->
+      <div class="status-card twitch">
+        <div class="status-info">
+          <div class="platform-logo">
+            <svg viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>
+          </div>
+          <div class="status-details">
+            <h3>Twitch</h3>
+            <div class="handle" id="twitch-handle-text">#reiabraaozinho</div>
+            <div class="views-count" id="twitch-views-text">👁️ 0 espectadores</div>
+          </div>
+        </div>
+        <div class="badge-status connecting" id="twitch-status-badge">
+          <span class="dot"></span> Conectando...
+        </div>
+      </div>
+
+      <!-- Kick Card -->
+      <div class="status-card kick">
+        <div class="status-info">
+          <div class="platform-logo">
+            <svg viewBox="0 0 24 24"><path d="M3.2 0h6.4v7.2h2.4L16.8 0H24l-6.4 8.8L24 24h-7.2l-4.8-7.2H9.6V24H3.2V0z"/></svg>
+          </div>
+          <div class="status-details">
+            <h3>Kick</h3>
+            <div class="handle" id="kick-handle-text">reiabraaozinho</div>
+            <div class="views-count" id="kick-views-text">👁️ 0 espectadores</div>
+          </div>
+        </div>
+        <div class="badge-status connecting" id="kick-status-badge">
+          <span class="dot"></span> Conectando...
+        </div>
+      </div>
+
+      <!-- TikTok Card -->
+      <div class="status-card tiktok">
+        <div class="status-info">
+          <div class="platform-logo">
+            <svg viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.99v9.19c0 1.52-.35 3.04-1.13 4.33-1.04 1.76-2.8 3.07-4.8 3.6-1.22.34-2.5.39-3.75.18-2.02-.32-3.88-1.48-5.06-3.14-1.24-1.7-1.71-3.92-1.3-5.96.4-1.99 1.68-3.75 3.45-4.75 1.4-.78 3.05-1.13 4.67-1.01.03 1.39-.02 2.78.02 4.17-.89-.14-1.84-.04-2.64.4-.72.4-1.27 1.1-1.49 1.89-.28.98-.12 2.08.43 2.92.51.78 1.38 1.31 2.31 1.47.88.16 1.81.04 2.58-.38.78-.42 1.36-1.19 1.54-2.06.14-.65.17-1.32.17-1.99V.02Z"/></svg>
+          </div>
+          <div class="status-details">
+            <h3>TikTok</h3>
+            <div class="handle" id="tiktok-handle-text">@reiabraaozinhooficial</div>
+            <div id="tiktok-connection-detail" style="font-size:11px;color:var(--text-muted);max-width:210px;overflow-wrap:anywhere;"></div>
+            <div class="views-count" id="tiktok-views-text">👁️ 0 espectadores</div>
+          </div>
+        </div>
+        <div class="badge-status waiting" id="tiktok-status-badge">
+          <span class="dot"></span> Aguardando Live
+        </div>
+      </div>
+
+      <!-- YouTube Card -->
+      <div class="status-card youtube">
+        <div class="status-info">
+          <div class="platform-logo">
+            <svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          </div>
+          <div class="status-details">
+            <h3>YouTube</h3>
+            <div class="handle" id="youtube-handle-text">@reiabraaozinho</div>
+            <div class="views-count" id="youtube-views-text">👁️ 0 espectadores</div>
+          </div>
+        </div>
+        <div class="badge-status waiting" id="youtube-status-badge">
+          <span class="dot"></span> Aguardando Live
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="main-grid">
+      <!-- Left Column: Controls & Configuration -->
+      <div class="left-col">
+        <!-- Prominent Channels Config for ANY Streamer -->
+        <div class="card-section">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            Configurar Meus Canais de Live
+          </div>
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
+            Digite o nome dos seus canais abaixo. <strong>Qualquer pessoa que baixar o app pode colocar os próprios canais aqui</strong> e usar imediatamente sem precisar de login ou senhas! Se não for usar alguma plataforma, deixe em branco.
+          </p>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px;">
+            <div>
+              <label class="form-label" style="color: var(--twitch);">Twitch (Nome do Canal)</label>
+              <input type="text" id="input-twitch-handle" class="input-field" style="width: 100%;" placeholder="ex: reiabraaozinho" value="reiabraaozinho">
+            </div>
+            <div>
+              <label class="form-label" style="color: var(--kick);">Kick (Usuário da Live)</label>
+              <input type="text" id="input-kick-handle" class="input-field" style="width: 100%;" placeholder="ex: reiabraaozinho" value="reiabraaozinho">
+            </div>
+            <div>
+              <label class="form-label" style="color: var(--tiktok);">TikTok (@ da Conta ou Link da Live)</label>
+              <input type="text" id="input-tiktok-handle" class="input-field" style="width: 100%;" placeholder="ex: zumansfivem ou tiktok.com/@zumansfivem/live" value="">
+            </div>
+            <div>
+              <label class="form-label" style="color: var(--youtube);">YouTube (@ da Conta, ID ou Link)</label>
+              <input type="text" id="input-youtube-handle" class="input-field" style="width: 100%;" placeholder="ex: @reiabraaozinho ou link do canal/live" value="reiabraaozinho">
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+            <button class="btn-primary" onclick="saveSettings(true)" style="flex: 2; min-width: 180px; justify-content: center; padding: 12px 18px; font-size: 14px;" title="Salva os canais e força reconexão instantânea de todas as plataformas">
+              💾 Salvar Canais e Reconectar Chat
+            </button>
+            <button type="button" class="btn-secondary" onclick="forceSyncChannels()" style="flex: 1; min-width: 140px; justify-content: center; padding: 12px 14px; font-size: 13px; background: rgba(0, 255, 102, 0.12); border: 1px solid rgba(0, 255, 102, 0.35); color: #00ff66; cursor: pointer; border-radius: 8px;" title="Dá um salve e sincroniza agora todos os canais para puxar a live recém-aberta sem perder nenhuma mensagem">
+              🔄 Sincronizar Agora
+            </button>
+            <button type="button" class="btn-secondary" onclick="testTwitchLive()" style="flex: 1; min-width: 120px; justify-content: center; padding: 12px 14px; font-size: 13px; background: rgba(145, 70, 255, 0.15); border: 1px solid rgba(169, 112, 255, 0.4); color: #a970ff; cursor: pointer; border-radius: 8px;" title="Simula mensagem da Twitch para testar reconhecimento, chat, insígnias e som">
+              🧪 Twitch
+            </button>
+            <button type="button" class="btn-secondary" onclick="testTikTokLive()" style="flex: 1; min-width: 120px; justify-content: center; padding: 12px 14px; font-size: 13px; background: rgba(37, 244, 238, 0.15); border: 1px solid rgba(37, 244, 238, 0.4); color: #25f4ee; cursor: pointer; border-radius: 8px;" title="Simula uma live no TikTok para testar visualizações, curtidas, presentes e alertas no overlay">
+              🧪 TikTok
+            </button>
+            <button type="button" class="btn-secondary" onclick="testTikTokFollow()" style="flex: 1; min-width: 140px; justify-content: center; padding: 12px 14px; font-size: 13px; background: rgba(0, 255, 136, 0.1); border: 1px solid rgba(0, 255, 136, 0.35); color: #00ff88; cursor: pointer; border-radius: 8px;" title="Testa o alerta de alguém que começou a seguir sua live no TikTok">
+              ➕ Novo Seguidor
+            </button>
+            <button type="button" class="btn-secondary" onclick="testYouTubeLive()" style="flex: 1; min-width: 120px; justify-content: center; padding: 12px 14px; font-size: 13px; background: rgba(255, 0, 0, 0.15); border: 1px solid rgba(255, 0, 0, 0.4); color: #ff4d4d; cursor: pointer; border-radius: 8px;" title="Simula uma live e Super Chat no YouTube">
+              🧪 YouTube
+            </button>
+          </div>
+        </div>
+
+        <!-- OBS Integration Link -->
+        <div class="card-section">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+            Links para Adicionar no OBS Studio
+          </div>
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+            Copie os links abaixo e cole na fonte de <strong>Navegador (Browser Source)</strong> no OBS Studio:
+          </p>
+          
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <!-- Chat Overlay URL -->
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <span style="font-size: 12px; font-weight: 700; color: #a855f7;">💬 OVERLAY DO CHAT (TWITCH, KICK & TIKTOK)</span>
+                <span style="font-size: 11px; color: var(--text-muted);">Largura: 440px | Altura: 640px</span>
+              </div>
+              <div class="obs-box">
+                <div class="obs-url" id="obs-url-text">http://localhost:3333/overlay.html</div>
+                <button class="copy-btn" id="copy-chat-btn" onclick="copyObsChatUrl()">Copiar Link Chat</button>
+              </div>
+            </div>
+
+
+          </div>
+        </div>
+
+        
+
+        <!-- Test Simulator -->
+        <div class="card-section">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+            Simulador de Teste (Veja sem precisar estar ao vivo)
+          </div>
+          <div class="test-buttons-grid">
+            <button class="test-btn twitch" onclick="sendTestMessage('twitch')">
+              🟣 Teste Twitch
+            </button>
+            <button class="test-btn kick" onclick="sendTestMessage('kick')">
+              🟢 Teste Kick
+            </button>
+            <button class="test-btn tiktok" onclick="sendTestMessage('tiktok')">
+              ⚫ Teste TikTok
+            </button>
+            <button class="test-btn youtube" onclick="sendTestMessage('youtube')">
+              🔴 Teste YouTube
+            </button>
+            <button class="test-btn gift" onclick="sendGiftTest()">
+              🎁 Presente TikTok
+            </button>
+            <button class="test-btn" onclick="sendTikTokJoinTest()" style="border-color: rgba(37, 244, 238, 0.4); color: #25f4ee; background: rgba(37, 244, 238, 0.08);" title="Simular alerta de alguém entrando na live do TikTok">
+              👋 Entrou TikTok
+            </button>
+            
+            
+          </div>
+          <div class="custom-test-row">
+            <select id="custom-platform-select" class="select-field" style="width: 130px;">
+              <option value="twitch">Twitch</option>
+              <option value="kick">Kick</option>
+              <option value="tiktok">TikTok</option>
+              <option value="youtube">YouTube</option>
+            </select>
+            <input type="text" id="custom-msg-input" class="input-field" placeholder="Escreva uma mensagem de teste e aperte Enter...">
+            <button class="btn-primary" onclick="sendCustomTest()" style="padding: 10px 16px;">Enviar</button>
+          </div>
+        </div>
+
+        <!-- Customization Settings -->
+        <div class="card-section">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+            Personalização Visual do Overlay
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Tema Visual</label>
+              <select id="select-theme" class="select-field">
+                <option value="tropa-rei" selected>👑 Tropa ReiAbraaozinho (Tema Oficial)</option>
+                <option value="glass-dark">Glassmorphism Dark</option>
+                <option value="cyberpunk">Cyberpunk Neon</option>
+                <option value="streamer-glow">Streamer Glow (Contorno Neon)</option>
+                <option value="minimalist">Minimalista (Sem Fundo)</option>
+                <option value="midnight">Midnight OLED (Preto Puro)</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Tamanho da Fonte</label>
+              <select id="select-font-size" class="select-field">
+                <option value="small">Pequeno (Discreto)</option>
+                <option value="medium" selected>Médio (Ideal)</option>
+                <option value="large">Grande (Fácil Leitura)</option>
+                <option value="xlarge">Gigante</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Desaparecer Mensagens Antigas</label>
+            <select id="select-timeout" class="select-field">
+              <option value="0">Nunca (Permanecem na tela)</option>
+              <option value="5">Após 5 segundos</option>
+              <option value="10">Após 10 segundos</option>
+              <option value="15" selected>Após 15 segundos (Padrão Recomendado)</option>
+              <option value="30">Após 30 segundos</option>
+              <option value="60">Após 60 segundos (1 minuto)</option>
+            </select>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong style="font-size: 14px;">👁️ Contador de Views no Topo do Chat</strong>
+              <p style="font-size: 12px; color: var(--text-muted);">Exibe as views ao vivo da Twitch, Kick, TikTok e Total no topo do overlay</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-viewers" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong style="font-size: 14px;">Mostrar Distintivos (Mod / Sub / Presente)</strong>
+              <p style="font-size: 12px; color: var(--text-muted);">Exibe etiquetas coloridas de moderador e inscrito</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-badges" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong style="font-size: 14px;">Mostrar Avatares dos Usuários</strong>
+              <p style="font-size: 12px; color: var(--text-muted);">Exibe a foto de perfil do usuário ao lado da mensagem</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-avatars" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong style="font-size: 14px;">🔊 Alerta Sonoro de Mensagem</strong>
+              <p style="font-size: 12px; color: var(--text-muted);">Toca um efeito de som leve quando alguém mandar mensagem no chat</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-sound" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong style="font-size: 14px;">🗣️ Alertas por Voz (TTS)</strong>
+              <p style="font-size: 12px; color: var(--text-muted);">Anuncia novos seguidores, a primeira curtida de cada pessoa e presentes do TikTok em voz alta</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-tts" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong style="font-size: 14px;">👋 Mostrar no Chat quem Entrou na Live do TikTok</strong>
+              <p style="font-size: 12px; color: var(--text-muted);">Exibe no chat quando espectadores entram na sua live no TikTok (dispensa deixar navegador aberto no PC)</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-tiktok-joins" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; margin-bottom: 14px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Tipo de Som</label>
+              <select id="select-sound-type" class="select-field">
+                <option value="pop" selected>Pop Suave (Padrão Streamer)</option>
+                <option value="chime">Sino / Chime Harmônico</option>
+                <option value="bip">Bip Gamer Discreto</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <label class="form-label" style="margin-bottom: 0;">Volume: <span id="volume-label" style="color: var(--neon-green);">60%</span></label>
+                <button type="button" class="btn-secondary" onclick="testSoundNow()" style="padding: 2px 10px; font-size: 11px;">
+                  🔊 Testar Som
+                </button>
+              </div>
+              <input type="range" id="range-sound-volume" min="10" max="100" value="60" style="width: 100%; accent-color: var(--neon-green); cursor: pointer;">
+            </div>
+          </div>
+
+          <div style="background: rgba(0, 255, 102, 0.08); border: 1px solid rgba(0, 255, 102, 0.3); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: #bbf7d0; display: flex; align-items: center; gap: 10px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+            <span><strong>Otimização Ultra-Leve Ativa:</strong> Consumo mínimo de hardware (CPU/RAM acelerados via GPU) para rodar liso em GTA RP, Valorant, CS2 e lives pesadas.</span>
+          </div>
+        </div>
+
+        <!-- Auto-Update Section -->
+        <div class="card-section">
+          <div class="section-title" style="justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+              <span>Atualização Automática (Auto-Update)</span>
+            </div>
+            <span class="tag-badge" id="app-version-badge" style="background: rgba(0, 255, 102, 0.15); border-color: rgba(0, 255, 102, 0.4); color: #00ff88; font-size: 11px;">
+              v1.0.0
+            </span>
+          </div>
+
+          <!-- Update status box -->
+          <div id="update-status-box" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 14px; margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+              <div>
+                <div id="update-status-title" style="font-size: 14px; font-weight: 700; color: #fff;">
+                  🟢 Seu aplicativo está atualizado
+                </div>
+                <div id="update-status-desc" style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                  Versão atual instalada: v1.0.0
+                </div>
+              </div>
+              <button type="button" class="btn-secondary" id="btn-check-updates" onclick="checkForUpdatesNow()" style="white-space: nowrap; padding: 6px 14px; font-size: 12px;">
+                🔄 Verificar Agora
+              </button>
+            </div>
+
+            <!-- Download update action bar (hidden until update is available) -->
+            <div id="update-action-container" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(255, 255, 255, 0.15);">
+              <div id="update-changelog" style="font-size: 12px; color: #e2e8f0; margin-bottom: 10px; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 6px; max-height: 100px; overflow-y: auto;"></div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn-primary" id="btn-apply-update" onclick="applyUpdateNow()" style="padding: 7px 16px; font-size: 12px;">
+                  🚀 Baixar e Atualizar
+                </button>
+                <a id="btn-view-github-release" href="#" target="_blank" class="btn-secondary" style="padding: 7px 14px; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                  🔗 Ver no GitHub
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="toggle-group" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.06);">
+            <div>
+              <strong style="font-size: 13px;">Verificar atualizações automaticamente ao iniciar</strong>
+              <p style="font-size: 11.5px; color: var(--text-muted);">Quando você lançar uma versão nova no GitHub, todos os streamers que usam seu app serão avisados e atualizados.</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-auto-check-updates" checked disabled>
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+
+      </div>
+
+      <!-- Right Column: Live Preview & Instructions -->
+      <div class="right-col">
+        <!-- Live Preview -->
+        <div class="card-section" style="padding: 16px;">
+          <div class="section-title" style="margin-bottom: 12px;">
+            <svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>
+            Pré-visualização em Tempo Real
+          </div>
+          <div class="preview-container">
+            <span class="preview-badge">LIVE PREVIEW</span>
+            <iframe id="preview-frame" class="preview-iframe" src="/overlay.html?preview=1"></iframe>
+          </div>
+        </div>
+
+        <!-- OBS Setup Guide -->
+        <div class="card-section">
+          <div class="section-title">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            Como Adicionar no OBS Studio
+          </div>
+          <div class="guide-step">
+            <div class="step-num">1</div>
+            <div class="step-text">
+              <h4>Adicione uma Fonte</h4>
+              <p>No OBS Studio, vá em Fontes &rarr; clique no <strong>+</strong> &rarr; escolha <strong>Navegador</strong> (Browser).</p>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">2</div>
+            <div class="step-text">
+              <h4>Cole o Link</h4>
+              <p>Marque o campo URL e cole: <br><code style="color: var(--neon-green); font-weight: bold;">http://localhost:3333/overlay.html</code></p>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">3</div>
+            <div class="step-text">
+              <h4>Defina as Dimensões</h4>
+              <p>Largura recomendada: <strong>450</strong><br>Altura recomendada: <strong>700</strong><br>Taxa de quadros: <strong>60 FPS</strong></p>
+            </div>
+          </div>
+          <div class="guide-step" style="margin-bottom: 0;">
+            <div class="step-num">4</div>
+            <div class="step-text">
+              <h4>Pronto!</h4>
+              <p>Desmarque <em>"Desativar quando não estiver visível"</em> para o chat não congelar ao trocar de cena.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast">Notificação</div>
+
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

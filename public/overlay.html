@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReiAbraaozinho MultiChats - Overlay</title>
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="stylesheet" href="css/overlay.css">
+</head>
+<body>
+  <!-- Desktop Floating Controls (Only active in standalone desktop app, hidden in OBS) -->
+  <div id="desktop-toolbar" class="desktop-toolbar" style="display: none;">
+    <div class="drag-handle" title="Clique e arraste para mover o chat na sua tela">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/></svg>
+      <span>👑 ReiAbraaozinho MultiChats &bull; Arraste</span>
+    </div>
+    <div class="toolbar-actions">
+      <button id="btn-lock" class="tb-btn lock-btn" title="Travar chat na tela e atravessar cliques do mouse no jogo (Atalho: F9)">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <span>Travar (F9)</span>
+      </button>
+      <button id="btn-settings" class="tb-btn" title="Abrir Painel de Controle">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        <span>Painel</span>
+      </button>
+      <button id="btn-close" class="tb-btn close-btn" title="Ocultar Chat">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="unlock-hint" class="unlock-hint" style="display: none;">
+    Chat Travado no Jogo! Pressione <strong>F9</strong> para mover
+  </div>
+
+  <div id="chat-container" class="theme-tropa-rei size-medium">
+    <!-- Top Viewers Bar (Contagem de espectadores de cada plataforma) -->
+    <div id="stats-header" class="stats-header">
+      <div class="stats-pill twitch" id="stat-pill-twitch" title="Twitch: 0 espectadores">
+        <span class="stat-icon">
+          <svg viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>
+        </span>
+        <span class="stat-name">Twitch</span>
+        <span class="stat-dot" id="dot-twitch"></span>
+        <span class="stat-count" id="count-twitch">0</span>
+      </div>
+
+      <div class="stats-pill kick" id="stat-pill-kick" title="Kick: 0 espectadores">
+        <span class="stat-icon">
+          <svg viewBox="0 0 24 24"><path d="M3.2 0h6.4v7.2h2.4L16.8 0H24l-6.4 8.8L24 24h-7.2l-4.8-7.2H9.6V24H3.2V0z"/></svg>
+        </span>
+        <span class="stat-name">Kick</span>
+        <span class="stat-dot" id="dot-kick"></span>
+        <span class="stat-count" id="count-kick">0</span>
+      </div>
+
+      <div class="stats-pill tiktok" id="stat-pill-tiktok" title="TikTok: 0 espectadores">
+        <span class="stat-icon">
+          <svg viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.99v9.19c0 1.52-.35 3.04-1.13 4.33-1.04 1.76-2.8 3.07-4.8 3.6-1.22.34-2.5.39-3.75.18-2.02-.32-3.88-1.48-5.06-3.14-1.24-1.7-1.71-3.92-1.3-5.96.4-1.99 1.68-3.75 3.45-4.75 1.4-.78 3.05-1.13 4.67-1.01.03 1.39-.02 2.78.02 4.17-.89-.14-1.84-.04-2.64.4-.72.4-1.27 1.1-1.49 1.89-.28.98-.12 2.08.43 2.92.51.78 1.38 1.31 2.31 1.47.88.16 1.81.04 2.58-.38.78-.42 1.36-1.19 1.54-2.06.14-.65.17-1.32.17-1.99V.02Z"/></svg>
+        </span>
+        <span class="stat-name">TikTok</span>
+        <span class="stat-dot" id="dot-tiktok"></span>
+        <span class="stat-count" id="count-tiktok">0</span>
+      </div>
+
+      <div class="stats-pill youtube" id="stat-pill-youtube" title="YouTube: 0 espectadores">
+        <span class="stat-icon">
+          <svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+        </span>
+        <span class="stat-name">YouTube</span>
+        <span class="stat-dot" id="dot-youtube"></span>
+        <span class="stat-count" id="count-youtube">0</span>
+      </div>
+    </div>
+
+    <div id="chat-messages">
+      <!-- Welcome card so the user immediately sees the chat is active and where it is located -->
+      <div id="welcome-card" class="welcome-card">
+        <div class="welcome-badge">
+          <span class="pulse-dot"></span>
+          👑 REIABRAAOZINHO MULTICHATS ATIVO
+        </div>
+        <div class="welcome-channels">
+          <span class="ch-badge twitch">🟣 Twitch</span>
+          <span class="ch-badge kick">🟢 Kick</span>
+          <span class="ch-badge tiktok">⚫ TikTok</span>
+          <span class="ch-badge youtube">🔴 YouTube</span>
+        </div>
+        <p class="welcome-text">
+          Conectado aos seus canais! Aguardando mensagens ao vivo...
+        </p>
+        <div class="welcome-footer">
+          <span>Arraste para mover</span> &bull; <span>Travar no jogo: <strong>F9</strong></span>
+        </div>
+        <div style="margin-top: 10px; display: flex; gap: 8px;">
+          <button id="welcome-open-panel" class="tb-btn" style="background: rgba(0, 255, 102, 0.15); border-color: rgba(0, 255, 102, 0.5); color: #00ff66; padding: 5px 12px; font-size: 11px; border-radius: 6px;">
+            ⚙️ Abrir Painel de Controle
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/overlay.js"></script>
+</body>
+</html>

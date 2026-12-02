@@ -1,0 +1,9 @@
+node_modules/
+dist/
+scratch_asar/
+*.exe
+*.log
+.env
+.env.*
+!.env.example
+config.json

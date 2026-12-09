@@ -15,12 +15,63 @@ class KickClient extends EventEmitter {
     this.ws = null;
     this.reconnectTimer = null;
     this.pingInterval = null;
+    this.tokenRefreshTimer = null;
     this.viewerTimer = null;
+    this.lastActivityAt = 0;
+    this.isConnecting = false;
     this.status = 'disconnected';
     this.statusMessage = '';
     this.msgIdCounter = 1;
     this.viewers = 0;
     this.isManualDisconnect = false;
+  }
+
+  stopHeartbeat() {
+    if (this.pingInterval) {
+      clearInterval(this.pingInterval);
+      this.pingInterval = null;
+    }
+    if (this.tokenRefreshTimer) {
+      clearTimeout(this.tokenRefreshTimer);
+      this.tokenRefreshTimer = null;
+    }
+  }
+
+  startHeartbeat(socket) {
+    this.stopHeartbeat();
+    this.lastActivityAt = Date.now();
+    this.pingInterval = setInterval(() => {
+      if (this.isManualDisconnect || this.ws !== socket) {
+        this.stopHeartbeat();
+        return;
+      }
+      const silentMs = Date.now() - this.lastActivityAt;
+      if (silentMs > 65000) {
+        console.warn(`[Kick] Conexão com ${this.channel} travada (${Math.round(silentMs / 1000)}s sem dados). Reconectando...`);
+        this.forceReconnect(socket, 'Kick parou de responder. Reconectando...', 1500);
+        return;
+      }
+      if (silentMs > 30000 && socket.readyState === WebSocket.OPEN) {
+        try {
+          if (typeof socket.ping === 'function') socket.ping();
+        } catch (e) {}
+      }
+    }, 20000);
+  }
+
+  forceReconnect(socket, reason = 'Reconectando ao Kick...', delay = 3000) {
+    if (this.isManualDisconnect) return;
+    if (socket && this.ws !== socket) return;
+    this.stopHeartbeat();
+    this.isConnecting = false;
+    const current = this.ws;
+    this.ws = null;
+    if (current) {
+      try { current.removeAllListeners(); } catch (e) {}
+      try { current.terminate(); } catch (e) { try { current.close(); } catch (_) {} }
+    }
+    this.setStatus('disconnected', reason);
+    this.scheduleReconnect(delay);
   }
 
   setStatus(status, message = '') {
@@ -239,10 +290,12 @@ class KickClient extends EventEmitter {
       return;
     }
 
+    if (this.isConnecting) return;
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
 
+    this.isConnecting = true;
     this.setStatus('connecting', `Conectando ao canal Kick ${this.channel}...`);
     this.startViewerPolling();
 
@@ -254,23 +307,27 @@ class KickClient extends EventEmitter {
         }
       }
 
-      if (this.isManualDisconnect) return;
+      if (this.isManualDisconnect) { this.isConnecting = false; return; }
       const token = await this.getGuestToken();
-      if (this.isManualDisconnect) return;
+      if (this.isManualDisconnect) { this.isConnecting = false; return; }
 
       const wsUrl = 'wss://realtime.us-west-2.platform.kick.com/connection/websocket';
-      this.ws = new WebSocket(wsUrl, {
+      const socket = new WebSocket(wsUrl, {
         handshakeTimeout: 15000,
         headers: {
           'User-Agent': KICK_USER_AGENT
         }
       });
+      this.ws = socket;
 
-      this.ws.on('open', () => {
-        if (this.isManualDisconnect) return;
+      socket.on('open', () => {
+        if (this.isManualDisconnect || this.ws !== socket) return;
+        this.isConnecting = false;
+        this.lastActivityAt = Date.now();
+        this.startHeartbeat(socket);
         // Step 1: Handshake
         this.msgIdCounter = 1;
-        this.ws.send(JSON.stringify({
+        socket.send(JSON.stringify({
           connect: {
             token: token,
             name: 'js'
@@ -279,8 +336,14 @@ class KickClient extends EventEmitter {
         }));
       });
 
-      this.ws.on('message', (data) => {
-        if (this.isManualDisconnect) return;
+      socket.on('pong', () => {
+        if (this.isManualDisconnect || this.ws !== socket) return;
+        this.lastActivityAt = Date.now();
+      });
+
+      socket.on('message', (data) => {
+        if (this.isManualDisconnect || this.ws !== socket) return;
+        this.lastActivityAt = Date.now();
         const rawStr = data.toString();
         const lines = rawStr.split('\n');
 
@@ -290,8 +353,8 @@ class KickClient extends EventEmitter {
 
           // Centrifugo application-level heartbeat ping -> reply with pong ({})
           if (trimmed === '{}') {
-            if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-              this.ws.send('{}');
+            if (socket.readyState === WebSocket.OPEN) {
+              try { socket.send('{}'); } catch (e) {}
             }
             continue;
           }
@@ -299,8 +362,39 @@ class KickClient extends EventEmitter {
           try {
             const msg = JSON.parse(trimmed);
 
+            // Centrifugo server-initiated disconnect
+            if (msg.disconnect) {
+              console.warn(`[Kick] Servidor solicitou desconexão (${msg.disconnect.reason || 'sem motivo'}). Reconectando...`);
+              this.forceReconnect(socket, 'Kick solicitou reconexão...', msg.disconnect.reconnect === false ? 10000 : 2000);
+              return;
+            }
+
+            // Centrifugo error on connect/subscribe
+            if (msg.error) {
+              console.warn(`[Kick] Erro de protocolo Centrifugo: ${msg.error.message || msg.error.code}`);
+              this.forceReconnect(socket, `Erro Kick (${msg.error.message || msg.error.code}). Reconectando...`, 4000);
+              return;
+            }
+
+            // Centrifugo channel unsubscribe (socket stays open but chat stops arriving!)
+            if (msg.push && msg.push.unsubscribe) {
+              console.warn(`[Kick] Canal ${msg.push.channel || ''} cancelou inscrição. Reconectando com novo token...`);
+              this.forceReconnect(socket, 'Inscrição Kick expirada. Reconectando...', 2000);
+              return;
+            }
+
             // Handle connect response: Subscribe to chatroom and channel
             if (msg.id === 1 && msg.connect) {
+              if (typeof msg.connect.ttl === 'number' && msg.connect.ttl > 0) {
+                const refreshMs = Math.max(60000, (msg.connect.ttl - 30) * 1000);
+                if (this.tokenRefreshTimer) clearTimeout(this.tokenRefreshTimer);
+                this.tokenRefreshTimer = setTimeout(() => {
+                  if (this.isManualDisconnect || this.ws !== socket) return;
+                  console.log(`[Kick] Renovando token de sessão para ${this.channel}...`);
+                  this.forceReconnect(socket, 'Renovando conexão Kick...', 1000);
+                }, refreshMs);
+              }
+
               const channelsToSubscribe = [
                 `chatrooms.${this.chatroomId}.v2`
               ];
@@ -309,7 +403,7 @@ class KickClient extends EventEmitter {
               }
 
               for (const ch of channelsToSubscribe) {
-                this.ws.send(JSON.stringify({
+                socket.send(JSON.stringify({
                   subscribe: { channel: ch },
                   id: this.msgIdCounter++
                 }));
@@ -334,19 +428,22 @@ class KickClient extends EventEmitter {
         }
       });
 
-      this.ws.on('close', (code, reason) => {
-        if (this.isManualDisconnect) return;
-        if (this.pingInterval) clearInterval(this.pingInterval);
+      socket.on('close', (code) => {
+        if (this.isManualDisconnect || this.ws !== socket) return;
+        this.isConnecting = false;
+        this.stopHeartbeat();
+        this.ws = null;
         this.setStatus('disconnected', `Desconectado do Kick (código ${code})`);
         this.scheduleReconnect();
       });
 
-      this.ws.on('error', (err) => {
-        if (this.isManualDisconnect) return;
-        this.setStatus('error', err.message || 'Erro de conexão Kick');
+      socket.on('error', (err) => {
+        if (this.isManualDisconnect || this.ws !== socket) return;
+        this.forceReconnect(socket, err.message || 'Erro de conexão Kick', 5000);
       });
 
     } catch (err) {
+      this.isConnecting = false;
       if (this.isManualDisconnect) return;
       this.setStatus('error', err.message);
       this.scheduleReconnect();
@@ -417,26 +514,25 @@ class KickClient extends EventEmitter {
     }
   }
 
-  scheduleReconnect() {
+  scheduleReconnect(delay = 6000) {
     if (this.isManualDisconnect) return;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
       if (!this.isManualDisconnect) {
         this.connect();
       }
-    }, 6000);
+    }, delay);
   }
 
   disconnect() {
     this.isManualDisconnect = true;
+    this.isConnecting = false;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
-    if (this.pingInterval) {
-      clearInterval(this.pingInterval);
-      this.pingInterval = null;
-    }
+    this.stopHeartbeat();
     this.stopViewerPolling();
     if (this.ws) {
       try {

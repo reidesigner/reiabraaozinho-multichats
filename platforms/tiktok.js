@@ -169,16 +169,19 @@ async function checkTikTokLiveStatus(channel) {
     const status = liveRoom?.status ?? user?.status;
     const roomId = user?.roomId || liveRoom?.roomId;
     const initialViewers = parseInt(liveRoom?.liveRoomStats?.userCount || 0, 10);
-    // TikTok live status: 2 = LIVE, 3 = CONNECTING/STUDIO, 4 = OFFLINE
-    const isLive = status !== 4 && status !== undefined && status !== 0;
-    return {
-      success: true,
-      isLive: isLive,
-      status: status,
-      roomId: roomId ? String(roomId) : null,
-      nickname: user?.nickname || clean,
-      viewers: initialViewers
-    };
+    // TikTok live status: 2 = LIVE, 3 = CONNECTING/STUDIO, 4 = OFFLINE.
+    // If status is undefined, the response was incomplete/blocked — do NOT falsely report offline.
+    if (status !== undefined) {
+      const isLive = status !== 4 && status !== 0;
+      return {
+        success: true,
+        isLive: isLive,
+        status: status,
+        roomId: roomId ? String(roomId) : null,
+        nickname: user?.nickname || clean,
+        viewers: initialViewers
+      };
+    }
   } catch (e) {
     // Fallback if needed without EulerStream
     try {
@@ -229,7 +232,7 @@ class TikTokClient extends EventEmitter {
     this.lastPacketAt = Date.now();
     this.healthTimer = setInterval(() => {
       if (this.isManualDisconnect || this.tiktok !== connection) return;
-      if (Date.now() - this.lastPacketAt <= 90000) return;
+      if (Date.now() - this.lastPacketAt <= 60000) return;
       clearInterval(this.healthTimer);
       this.healthTimer = null;
       connection.removeAllListeners();
@@ -488,7 +491,7 @@ class TikTokClient extends EventEmitter {
       connection = this.tiktok = new WebcastPushConnection(this.channel, connOptions);
 
       // Attach event listeners BEFORE connect so no initial likes/messages are missed
-      this.setupEvents();
+      this.setupEvents(connection);
 
       this.tiktok.connect(roomId)
         .then((state) => {
@@ -590,12 +593,15 @@ class TikTokClient extends EventEmitter {
     }
   }
 
-  setupEvents() {
-    if (!this.tiktok) return;
+  setupEvents(connection = this.tiktok) {
+    if (!connection) return;
 
-
-    this.tiktok.on('websocketData', () => { this.lastPacketAt = Date.now(); });
-    this.tiktok.on('rawData', () => { this.lastPacketAt = Date.now(); });
+    connection.on('websocketData', () => {
+      if (this.tiktok === connection) this.lastPacketAt = Date.now();
+    });
+    connection.on('rawData', () => {
+      if (this.tiktok === connection) this.lastPacketAt = Date.now();
+    });
 
     // Chat messages
     this.tiktok.on('chat', (data) => {
@@ -949,8 +955,10 @@ class TikTokClient extends EventEmitter {
     });
 
     // Stream ended
-    this.tiktok.on('streamEnd', () => {
-      if (this.isManualDisconnect) return;
+    connection.on('streamEnd', () => {
+      if (this.isManualDisconnect || this.tiktok !== connection) return;
+      if (this.healthTimer) { clearInterval(this.healthTimer); this.healthTimer = null; }
+      this.isConnecting = false;
       this.setStatus('offline', 'Live no TikTok finalizada. Aguardando próxima...');
       this.viewers = 0;
       this.emit('viewers', 0);
@@ -960,35 +968,25 @@ class TikTokClient extends EventEmitter {
         gifts: this.totalGifts,
         diamonds: this.totalDiamonds
       });
-      if (this.tiktok) {
-        try { this.tiktok.removeAllListeners(); } catch (e) {}
-        try { this.tiktok.disconnect(); } catch (e) {}
-        this.tiktok = null;
-      }
+      try { connection.removeAllListeners(); } catch (e) {}
+      try { connection.disconnect(); } catch (e) {}
+      this.tiktok = null;
       this.startLiveWatcher(12000);
     });
 
-    this.tiktok.on('disconnected', () => {
-      if (this.isManualDisconnect) return;
-      this.setStatus('offline', 'Desconectado do TikTok. Aguardando live...');
-      this.viewers = 0;
-      this.emit('viewers', 0);
-      this.emit('stats', {
-        viewers: 0,
-        likes: this.totalLikes,
-        gifts: this.totalGifts,
-        diamonds: this.totalDiamonds
-      });
-      if (this.tiktok) {
-        try { this.tiktok.removeAllListeners(); } catch (e) {}
-        try { this.tiktok.disconnect(); } catch (e) {}
-        this.tiktok = null;
-      }
-      this.startLiveWatcher(12000);
+    connection.on('disconnected', () => {
+      if (this.isManualDisconnect || this.tiktok !== connection) return;
+      if (this.healthTimer) { clearInterval(this.healthTimer); this.healthTimer = null; }
+      this.isConnecting = false;
+      try { connection.removeAllListeners(); } catch (e) {}
+      try { connection.disconnect(); } catch (e) {}
+      this.tiktok = null;
+      this.setStatus('error', 'Conexão TikTok caiu. Reconectando automaticamente...');
+      this.scheduleRetry(5000);
     });
 
-    this.tiktok.on('error', (err) => {
-      if (this.isManualDisconnect) return;
+    connection.on('error', (err) => {
+      if (this.isManualDisconnect || this.tiktok !== connection) return;
       const ex = err?.exception || err;
       const msg = String(ex?.message || err?.info || ex || '');
       console.warn('[TikTok] Event notice:', msg.substring(0, 80));
@@ -1000,6 +998,8 @@ class TikTokClient extends EventEmitter {
         msg.includes('LIVE has ended') ||
         msg.includes('UserOffline')
       ) {
+        if (this.healthTimer) { clearInterval(this.healthTimer); this.healthTimer = null; }
+        this.isConnecting = false;
         this.setStatus('offline', `Aguardando live iniciar no TikTok (@${this.channel})...`);
         this.viewers = 0;
         this.emit('viewers', 0);
@@ -1009,11 +1009,9 @@ class TikTokClient extends EventEmitter {
           gifts: this.totalGifts,
           diamonds: this.totalDiamonds
         });
-        if (this.tiktok) {
-          try { this.tiktok.removeAllListeners(); } catch (e) {}
-          try { this.tiktok.disconnect(); } catch (e) {}
-          this.tiktok = null;
-        }
+        try { connection.removeAllListeners(); } catch (e) {}
+        try { connection.disconnect(); } catch (e) {}
+        this.tiktok = null;
         this.startLiveWatcher(12000);
       }
     });

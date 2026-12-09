@@ -618,20 +618,76 @@
     }
   }
 
+  let heartbeatTimer = null;
+  let lastServerActivity = Date.now();
+
+  function stopHeartbeat() {
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+  }
+
+  function scheduleReconnect(delay = 1500) {
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      connectWebSocket();
+    }, delay);
+  }
+
   function connectWebSocket() {
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    stopHeartbeat();
+
+    if (ws) {
+      try {
+        ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+        ws.close();
+      } catch (e) {}
+      ws = null;
+    }
+
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = window.location.host || 'localhost:3333';
     const wsUrl = `${protocol}//${host}/ws${lastDeliveryId ? `?after=${encodeURIComponent(lastDeliveryId)}` : ""}`;
 
-    ws = new WebSocket(wsUrl);
+    const socket = new WebSocket(wsUrl);
+    ws = socket;
+    lastServerActivity = Date.now();
 
-    ws.onopen = () => {
+    socket.onopen = () => {
+      if (ws !== socket) return;
+      lastServerActivity = Date.now();
       console.log('[Overlay] Conectado ao servidor de chat local.');
+      stopHeartbeat();
+      heartbeatTimer = setInterval(() => {
+        if (ws !== socket) {
+          stopHeartbeat();
+          return;
+        }
+        if (Date.now() - lastServerActivity > 40000) {
+          console.warn('[Overlay] Servidor sem resposta ao heartbeat. Reconectando...');
+          stopHeartbeat();
+          try { socket.close(); } catch (e) {}
+          scheduleReconnect(500);
+          return;
+        }
+        if (socket.readyState === WebSocket.OPEN) {
+          try { socket.send(JSON.stringify({ type: 'ping' })); } catch (e) {}
+        }
+      }, 15000);
     };
 
-    ws.onmessage = (event) => {
+    socket.onmessage = (event) => {
+      if (ws !== socket) return;
+      lastServerActivity = Date.now();
       try {
         const payload = JSON.parse(event.data);
+        if (payload.type === 'pong') return;
         if (payload.type === 'init') {
           // Merge server config if not explicitly set in URL params
           if (!urlParams.has('theme') && payload.data.config.theme) config.theme = payload.data.config.theme;
@@ -702,16 +758,24 @@
       }
     };
 
-    ws.onclose = () => {
-      console.warn('[Overlay] Conexão perdida. Reconectando em 2s...');
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(connectWebSocket, 2000);
+    socket.onclose = () => {
+      if (ws !== socket) return;
+      stopHeartbeat();
+      console.warn('[Overlay] Conexão perdida. Reconectando em 1.5s...');
+      scheduleReconnect(1500);
     };
 
-    ws.onerror = () => {
-      try { ws.close(); } catch(e) {}
+    socket.onerror = () => {
+      if (ws !== socket) return;
+      try { socket.close(); } catch(e) {}
     };
   }
+
+  window.addEventListener('online', () => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      connectWebSocket();
+    }
+  });
 
   connectWebSocket();
 

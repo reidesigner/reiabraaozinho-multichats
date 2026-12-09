@@ -9,22 +9,16 @@ const REPO = 'reiabraaozinho-multichats';
 const targetVersion = (process.argv[2] || require('./package.json').version || '1.0.0').replace(/^v/i, '');
 const TAG = `v${targetVersion}`;
 const RELEASE_NAME = `ReiAbraaozinho MultiChats v${targetVersion}`;
-const BODY = `Correcoes de comentarios do TikTok e remocao do Anti-Metagaming.
+const BODY = `Correcoes de estabilidade e reconexao automatica do chat em todas as plataformas.
 
-- Remove completamente o Radar: painel, janela, atalhos, APIs e monitoramento de espectadores.
-- Processa comentarios do TikTok sem depender dos campos opcionais do conversor antigo.
-- Um evento malformado nao interrompe os comentarios seguintes no mesmo pacote.
-- Remove o filtro por horario que podia descartar comentarios validos.
-- Reconecta quando o TikTok fica sem enviar dados por 90 segundos.
-- O painel diferencia conexao estabelecida de recebimento de comentarios.
-- Alterar um canal reconecta apenas a plataforma alterada.
-- Evita conexoes duplicadas quando a porta do servidor ja esta ocupada.
-- Separa mensagens simuladas de comentarios reais e impede que testes alterem as estatisticas reais.
-- Mantem o overlay renderizando em segundo plano.
-- Descarrega o video de fundo quando a opcao esta desligada.
-- Mantem o download automatico de atualizacoes.
+- Heartbeat bidirecional (ping/pong) entre servidor local, overlay e painel, com reconexao automatica e recuperacao de mensagens perdidas.
+- Isolamento de falhas no broadcast para que um cliente desconectado nao interrompa a entrega para o overlay.
+- Twitch: deteccao de queda silenciosa com PING/PONG periodico, reconexao automatica e correcao de falso status "Conectado".
+- Kick: watchdog de silencio no WebSocket, reconexao automatica em unsubscribe/disconnect do Centrifugo e renovacao proativa de token antes do TTL expirar.
+- TikTok: reconexao direta em quedas no meio da live sem ficar preso em offline, deteccao de travamento em 60s e protecao contra eventos de conexoes antigas.
+- YouTube: erros temporarios de rede nao derrubam mais a sessao ativa do LiveChat, permitindo recuperacao automatica sem rate limit.
 
-Validacao: 26 testes automatizados e teste de integracao no Electron com comentario exibido no overlay, recuperacao apos recarregar e painel sem Radar. O teste de integracao usa eventos controlados; a entrega pela live depende do servico do TikTok.
+Validacao: 32 testes automatizados e teste de integracao no Electron aprovados.
 `;
 
 function request(options, postData = null) {

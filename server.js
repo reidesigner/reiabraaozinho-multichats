@@ -142,8 +142,12 @@ function broadcast(type, data) {
   let count = 0;
   for (const client of wss.clients) {
     if (client.readyState === WebSocket.OPEN) {
-      client.send(payload);
-      count++;
+      try {
+        client.send(payload);
+        count++;
+      } catch (e) {
+        try { if (typeof client.terminate === 'function') client.terminate(); } catch (_) {}
+      }
     }
   }
   return count;
@@ -212,24 +216,35 @@ function startPlatforms() {
 // WebSocket connection for Overlay & Dashboard
 wss.on('connection', (ws, req) => {
   const ip = req.socket.remoteAddress;
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
   console.log(`[WebSocket] Novo cliente conectado (${ip}). Total conectados: ${wss.clients.size}`);
 
   // Send current state on connect
-  ws.send(JSON.stringify({
-    type: 'init',
-    data: {
-      chatHistory: chatHistory.since(new URL(req.url, 'http://localhost').searchParams.get('after')),
-      config,
-      statuses: platformStatus,
-      viewers: platformViewers,
-      platformStats,
-      version: currentAppVersion
-    }
-  }));
+  try {
+    ws.send(JSON.stringify({
+      type: 'init',
+      data: {
+        chatHistory: chatHistory.since(new URL(req.url, 'http://localhost').searchParams.get('after')),
+        config,
+        statuses: platformStatus,
+        viewers: platformViewers,
+        platformStats,
+        version: currentAppVersion
+      }
+    }));
+  } catch (e) {}
 
   ws.on('message', (raw) => {
+    ws.isAlive = true;
     try {
       const msg = JSON.parse(raw);
+      if (msg.type === 'ping') {
+        if (ws.readyState === WebSocket.OPEN) {
+          try { ws.send(JSON.stringify({ type: 'pong', timestamp: Date.now() })); } catch (e) {}
+        }
+        return;
+      }
       if (msg.type === 'test_message') {
         const sentCount = broadcast('chat_message', { ...msg.data, isTest: true });
         console.log(`[Chat Teste] [${msg.data.platform.toUpperCase()}] ${msg.data.user}: ${msg.data.message} (${sentCount} tela(s))`);
@@ -255,6 +270,21 @@ wss.on('connection', (ws, req) => {
     console.log(`[WebSocket] Cliente desconectado. Restantes: ${wss.clients.size}`);
   });
 });
+
+// Server-side heartbeat to reap dead/half-open overlay & dashboard sockets
+if (typeof setInterval === 'function') {
+  const wsHeartbeatTimer = setInterval(() => {
+    for (const client of wss.clients) {
+      if (client.isAlive === false) {
+        try { if (typeof client.terminate === 'function') client.terminate(); } catch (e) {}
+        continue;
+      }
+      client.isAlive = false;
+      try { if (typeof client.ping === 'function') client.ping(); } catch (e) {}
+    }
+  }, 25000);
+  if (wsHeartbeatTimer.unref) wsHeartbeatTimer.unref();
+}
 
 // Messages remain available after disappearing from the overlay.
 app.get('/api/chat/history', (req, res) => {

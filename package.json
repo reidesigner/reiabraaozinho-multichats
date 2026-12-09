@@ -1,7 +1,7 @@
 {
   "name": "reiabraaozinho-multichats",
   "productName": "ReiAbraaozinho MultiChats",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "description": "ReiAbraaozinho MultiChats - Overlay Flutuante Multistream Ultra-Leve para Twitch, Kick, TikTok e YouTube",
   "main": "main.js",
   "author": "Rei Abraaozinho",

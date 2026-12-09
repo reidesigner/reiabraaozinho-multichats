@@ -155,16 +155,64 @@
     }
   }
 
-  function connectWs() {
-    ws = new WebSocket(wsUrl);
+  let wsReconnectTimer = null;
+  let wsHeartbeatTimer = null;
+  let lastWsActivity = Date.now();
 
-    ws.onopen = () => {
+  function stopWsHeartbeat() {
+    if (wsHeartbeatTimer) {
+      clearInterval(wsHeartbeatTimer);
+      wsHeartbeatTimer = null;
+    }
+  }
+
+  function connectWs() {
+    if (wsReconnectTimer) {
+      clearTimeout(wsReconnectTimer);
+      wsReconnectTimer = null;
+    }
+    stopWsHeartbeat();
+
+    if (ws) {
+      try {
+        ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+        ws.close();
+      } catch (e) {}
+      ws = null;
+    }
+
+    const socket = new WebSocket(wsUrl);
+    ws = socket;
+    lastWsActivity = Date.now();
+
+    socket.onopen = () => {
+      if (ws !== socket) return;
+      lastWsActivity = Date.now();
       console.log('[Dashboard] WebSocket conectado.');
+      stopWsHeartbeat();
+      wsHeartbeatTimer = setInterval(() => {
+        if (ws !== socket) {
+          stopWsHeartbeat();
+          return;
+        }
+        if (Date.now() - lastWsActivity > 40000) {
+          stopWsHeartbeat();
+          try { socket.close(); } catch (e) {}
+          wsReconnectTimer = setTimeout(connectWs, 1000);
+          return;
+        }
+        if (socket.readyState === WebSocket.OPEN) {
+          try { socket.send(JSON.stringify({ type: 'ping' })); } catch (e) {}
+        }
+      }, 15000);
     };
 
-    ws.onmessage = (event) => {
+    socket.onmessage = (event) => {
+      if (ws !== socket) return;
+      lastWsActivity = Date.now();
       try {
         const payload = JSON.parse(event.data);
+        if (payload.type === 'pong') return;
 
         if (payload.type === 'init') {
           currentConfig = payload.data.config;
@@ -234,10 +282,24 @@
       }
     };
 
-    ws.onclose = () => {
-      setTimeout(connectWs, 2000);
+    socket.onclose = () => {
+      if (ws !== socket) return;
+      stopWsHeartbeat();
+      if (wsReconnectTimer) clearTimeout(wsReconnectTimer);
+      wsReconnectTimer = setTimeout(connectWs, 2000);
+    };
+
+    socket.onerror = () => {
+      if (ws !== socket) return;
+      try { socket.close(); } catch (e) {}
     };
   }
+
+  window.addEventListener('online', () => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      connectWs();
+    }
+  });
 
   function applyConfigToForm(cfg) {
     if (twitchHandleText) twitchHandleText.textContent = `#${cfg.twitch || 'não configurado'}`;

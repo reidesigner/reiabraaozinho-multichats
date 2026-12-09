@@ -181,9 +181,11 @@ class YouTubeClient extends EventEmitter {
       }
 
       // Create LiveChat instance with floor interval 1000ms and mode "live" (all messages, unfiltered)
-      this.liveChat = new LiveChat(idObj, 1000, 'live');
+      const liveChat = new LiveChat(idObj, 1000, 'live');
+      this.liveChat = liveChat;
 
-      this.liveChat.on('start', (liveId) => {
+      liveChat.on('start', (liveId) => {
+        if (this.isManualDisconnect || this.liveChat !== liveChat) return;
         this.isConnecting = false;
         this.liveId = liveId;
         console.log(`[YouTube] 🚀 Conectado ao chat ao vivo! (Live ID: ${liveId})`);
@@ -191,7 +193,8 @@ class YouTubeClient extends EventEmitter {
         this.startViewerPolling();
       });
 
-      this.liveChat.on('chat', (chatItem) => {
+      liveChat.on('chat', (chatItem) => {
+        if (this.isManualDisconnect || this.liveChat !== liveChat) return;
         try {
           if (!chatItem) return;
           const author = chatItem.author || {};
@@ -235,9 +238,12 @@ class YouTubeClient extends EventEmitter {
         }
       });
 
-      this.liveChat.on('end', (reason) => {
-        if (this.isManualDisconnect) return;
+      liveChat.on('end', (reason) => {
+        if (this.isManualDisconnect || this.liveChat !== liveChat) return;
         console.log(`[YouTube] Transmissão ao vivo encerrada: ${reason || 'Fim da live'}`);
+        this.isConnecting = false;
+        this.liveChat = null;
+        this.liveId = null;
         this.setStatus('offline', 'Live no YouTube encerrada. Aguardando próxima...');
         this.stopViewerPolling();
         this.viewers = 0;
@@ -245,33 +251,47 @@ class YouTubeClient extends EventEmitter {
         this.startLiveWatcher(12000);
       });
 
-      this.liveChat.on('error', (err) => {
-        if (this.isManualDisconnect) return;
+      liveChat.on('error', (err) => {
+        if (this.isManualDisconnect || this.liveChat !== liveChat) return;
         const msg = String(err?.message || err || '');
         const isNotLive = msg.includes('No live stream') || msg.includes('not found') || msg.includes('NotLiveError') || msg.includes('404');
         const isRateLimit = msg.includes('Rate limit') || msg.includes('RateLimitError') || msg.includes('429');
 
         if (isNotLive) {
+          this.isConnecting = false;
+          try { liveChat.removeAllListeners(); liveChat.stop(); } catch (e) {}
+          this.liveChat = null;
+          this.liveId = null;
           this.setStatus('waiting', `Aguardando live iniciar no YouTube (${this.channel})...`);
           this.stopViewerPolling();
           this.viewers = 0;
           this.emit('viewers', 0);
           this.startLiveWatcher(12000);
-        } else if (isRateLimit) {
-          this.setStatus('error', 'YouTube: Limite temporário da API. Retentando em instantes...');
-          this.startLiveWatcher(30000);
+        } else if (this.isConnecting) {
+          // Initial start() failed; start() will return false and schedule retry
+          if (isRateLimit) {
+            this.setStatus('error', 'YouTube: Limite temporário da API. Retentando em instantes...');
+          } else {
+            this.setStatus('waiting', `Aguardando live iniciar no YouTube (${this.channel})...`);
+          }
         } else {
-          this.setStatus('waiting', `Aguardando live iniciar no YouTube (${this.channel})...`);
-          this.startLiveWatcher(12000);
+          // Transient polling error while liveChat is already active:
+          // youtube-chat-next retries up to 5 times with exponential backoff and emits 'end' if exhausted.
+          console.warn(`[YouTube] Aviso temporário durante polling (${this.channel}): ${msg.substring(0, 120)}`);
         }
       });
 
-      const started = await this.liveChat.start();
+      const started = await liveChat.start();
+      if (this.liveChat !== liveChat) return;
       this.isConnecting = false;
 
       if (!started) {
-        this.setStatus('waiting', `Aguardando live iniciar no YouTube (${this.channel})...`);
-        this.startLiveWatcher(12000);
+        this.liveChat = null;
+        const delay = this.status === 'error' ? 30000 : 12000;
+        if (this.status !== 'error') {
+          this.setStatus('waiting', `Aguardando live iniciar no YouTube (${this.channel})...`);
+        }
+        this.startLiveWatcher(delay);
       }
     } catch (err) {
       this.isConnecting = false;
